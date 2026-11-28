@@ -305,10 +305,26 @@ def ordenar_bandas(punto, inf, sup, inf_90, sup_90):
     return inf, sup, np.minimum(inf_90, inf), np.maximum(sup_90, sup)
 
 
+def en_pct(x):
+    """De variacion logaritmica a % mensual. Los modelos trabajan en logaritmos, pero el error
+    se mide en la unidad en que se lee el pronostico: con inflacion alta no son lo mismo (25% es
+    22,3 en logaritmos)."""
+    return 100 * np.expm1(x)
+
+
+def error_pct(d: pd.DataFrame, col: str) -> pd.Series:
+    """Dato real menos pronostico, en puntos de % mensual."""
+    return en_pct(d["y"]) - en_pct(d[col])
+
+
+def mae_pct(d: pd.DataFrame, col: str) -> float:
+    return float(error_pct(d, col).abs().mean())
+
+
 def escala_mase(panel: pd.DataFrame, hasta) -> pd.Series:
     """Error medio del naive en la historia previa a la prueba, por serie (para el MASE)."""
     h = panel[(panel["fecha"] < hasta) & panel["y"].notna()]
-    err = (h["y"] - h["y_l1"]).abs()
+    err = error_pct(h, "y_l1").abs()
     return err.groupby([h["par_id"], h["region"]], observed=True).mean()
 
 
@@ -316,12 +332,12 @@ def metricas(pred: pd.DataFrame, escala: pd.Series) -> pd.DataFrame:
     filas = []
     esc = pred.set_index(["par_id", "region"]).index.map(escala).to_numpy(dtype=float)
     for nombre in EVALUADOS:
-        e = pred["y"] - pred[nombre]
+        e = error_pct(pred, nombre)
         filas.append(
             {
                 "modelo": nombre,
-                "mae_pp": 100 * e.abs().mean(),
-                "rmse_pp": 100 * np.sqrt((e**2).mean()),
+                "mae_pp": e.abs().mean(),
+                "rmse_pp": np.sqrt((e**2).mean()),
                 "mase": np.nanmean(e.abs() / esc),
             }
         )
@@ -345,12 +361,12 @@ def metricas(pred: pd.DataFrame, escala: pd.Series) -> pd.DataFrame:
 def diebold_mariano(pred: pd.DataFrame, a: str, b: str) -> dict:
     """a mejor que b? Promedio por mes del error absoluto (para no tratar como independientes
     las series de un mismo mes) y test con la correccion de Harvey-Leybourne-Newbold."""
-    d = ((pred["y"] - pred[a]).abs() - (pred["y"] - pred[b]).abs()).groupby(pred["fecha"]).mean()
+    d = (error_pct(pred, a).abs() - error_pct(pred, b).abs()).groupby(pred["fecha"]).mean()
     n = len(d)
     stat = d.mean() / np.sqrt(d.var(ddof=1) / n)
     stat *= np.sqrt((n - 1) / n)  # hln con horizonte 1
     p = 2 * stats.t.sf(abs(stat), df=n - 1)
-    return {"a": a, "b": b, "dif_mae_pp": 100 * d.mean(), "estadistico": stat, "p_valor": p}
+    return {"a": a, "b": b, "dif_mae_pp": d.mean(), "estadistico": stat, "p_valor": p}
 
 
 def importancia(panel: pd.DataFrame) -> pd.Series:
@@ -384,7 +400,7 @@ def pronosticar_proximo(
     bandas = ["inf", "sup", "inf_90", "sup_90"]
     out[bandas] = np.c_[ordenar_bandas(out["pronostico"], *(out[c] for c in bandas))]
     for c in ["pronostico", "inf", "sup", "inf_90", "sup_90"]:
-        out[c] = 100 * np.expm1(out[c])  # en % mensual
+        out[c] = en_pct(out[c])  # en % mensual
     return out
 
 

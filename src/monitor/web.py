@@ -420,7 +420,7 @@ def armar_metricas(bt: pd.DataFrame) -> tuple[list[Metricas], list[ErrorAnual]]:
             continue
 
         def mae(x, col):
-            return r(100 * (x.y - x[col]).abs().mean())
+            return r(pronostico.mae_pct(x, col))
 
         metricas.append(
             Metricas(

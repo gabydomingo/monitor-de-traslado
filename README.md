@@ -127,20 +127,20 @@ Mitad y mitad, sin ajustar pesos, para no sobreajustar.
 
 **Validación.** Origen móvil sobre 36 meses: cada mes se entrena solo con lo anterior. Las decisiones las tomé mirando nov-23 a oct-25. El último año quedó guardado como prueba final y se miró una sola vez.
 
-| MAE (pp de inflación mensual) | naive | ARX | LightGBM sin BCRA | LightGBM | combinado |
+| Error medio (puntos de % mensual) | naive | ARX | LightGBM sin BCRA | LightGBM | combinado |
 |---|---|---|---|---|---|
-| 36 meses | 2.88 | 2.48 | | 2.32 | **2.24** |
-| desarrollo (nov-23 a oct-25) | 3.46 | 2.95 | 3.01 | 2.77 | **2.65** |
-| prueba final (nov-25 a oct-26) | 1.72 | 1.53 | 1.42 | 1.40 | 1.42 |
+| 36 meses | 3.21 | 2.74 | | 2.55 | **2.46** |
+| desarrollo (nov-23 a oct-25) | 3.92 | 3.32 | 3.38 | 3.10 | **2.96** |
+| prueba final (nov-25 a oct-26) | 1.79 | 1.58 | 1.47 | 1.45 | 1.46 |
 
-La tabla es solo de los rubros; el nivel general va aparte, más abajo.
+La tabla es solo de los rubros; el nivel general va aparte, más abajo. Los modelos trabajan con variaciones logarítmicas, pero el error se mide en porcentaje, que es como se lee el pronóstico: con 25% de inflación mensual la diferencia ya es de casi 3 puntos.
 
-- El combinado le gana al naive por un 22% y la diferencia es significativa (Diebold-Mariano, p = 0.001).
+- El combinado le gana al naive por un 23% y la diferencia es significativa (Diebold-Mariano, p = 0.002). En la prueba final sola también: 18% menos (p = 0.004).
 - El dólar y el REM mejoran los meses con shock (dic-23 a 2024) y no cambian nada en los tranquilos: en la prueba final, un año calmo, casi empatan. Es un seguro, no una mejora en todos los meses. La evidencia de la mejora sale del tramo donde tomé las decisiones, así que puede estar algo inflada.
-- Dos bandas, de 80% y 90%, que salen de cuantiles de LightGBM calibrados con conformal por rubro y se agrandan cuando el dólar se mueve a principio de mes. Cubren 80% y 90% en total. En dic-2023 la del 80% pasó de cubrir 36% a 50% gracias al dólar, sin ensanchar los meses tranquilos (en 2026 miden 4.6 y 6.2 pp).
+- Dos bandas, de 80% y 90%, que salen de cuantiles de LightGBM calibrados con conformal por rubro y se agrandan cuando el dólar se mueve a principio de mes. Cubren 80% y 90% en total. En dic-2023 la del 80% pasó de cubrir 36% a 50% gracias al dólar, sin ensanchar los meses tranquilos (en 2026 miden 4.7 y 6.4 puntos).
 - Lo que más pesa es el REM y después el mayorista del mes anterior. La región casi no aporta.
 - Los saltos grandes de verduras (clima, cosecha) quedan fuera del intervalo igual.
-- **Nivel general.** Entra como una serie más por región, con el IPIM general como mayorista, para que la web tenga un pronóstico de la inflación de cada región. En los 36 meses erra 1.02 pp contra 1.34 del naive, pero la diferencia no es significativa (p = 0.16) y en la prueba final pierde: 0.59 contra 0.37. Con la inflación quieta, repetir el dato del mes pasado es muy difícil de mejorar. No lo corregí mirando la prueba final; la web muestra los dos para que se vea.
+- **Nivel general.** Entra como una serie más por región, con el IPIM general como mayorista, para que la web tenga un pronóstico de la inflación de cada región. En los 36 meses erra 1.12 puntos contra 1.49 del naive, pero la diferencia no es significativa (p = 0.15) y en la prueba final pierde: 0.60 contra 0.38. Con la inflación quieta, repetir el dato del mes pasado es muy difícil de mejorar. No lo corregí mirando la prueba final; la web muestra los dos para que se vea.
 
 El MASE da arriba de 1 para casi todos, porque la escala sale de años con menos inflación. Por eso la comparación va contra el naive del mismo período.
 

@@ -26,27 +26,27 @@ Pronostica la variación mensual del IPC del mes en curso para 19 rubros y el ni
 
 ## Cuánto le erra
 
-Con datos hasta octubre de 2026 (el notebook 03 los recalcula). Error medio absoluto, en puntos de inflación mensual. Prueba de origen móvil: cada mes se pronostica entrenando solo con lo anterior. "Naive" es repetir el dato del mes anterior.
+Con datos hasta octubre de 2026 (el notebook 03 los recalcula). Error medio absoluto, en puntos de % de inflación mensual (los modelos trabajan en logaritmos, pero el error se mide en la unidad en que se lee el pronóstico). Prueba de origen móvil: cada mes se pronostica entrenando solo con lo anterior. "Naive" es repetir el dato del mes anterior.
 
 **Rubros (114 series)**
 
 | | naive | ARX | LightGBM | combinado |
 |---|---|---|---|---|
-| 36 meses (nov-23 a oct-26) | 2.88 | 2.48 | 2.32 | **2.24** |
-| prueba final (nov-25 a oct-26) | 1.72 | 1.53 | 1.40 | 1.42 |
+| 36 meses (nov-23 a oct-26) | 3.21 | 2.74 | 2.55 | **2.46** |
+| prueba final (nov-25 a oct-26) | 1.79 | 1.58 | 1.45 | 1.46 |
 
-- Erra 22% menos que el naive y la diferencia es significativa (Diebold-Mariano, p = 0.001). Le gana todos los años.
-- En la prueba final, que se miró una sola vez, sigue ganándole al naive (1.42 contra 1.72).
-- Por rubro, lo más fácil es equipamiento del hogar, pan y librería (1.3 pp). Lo más difícil es verduras (6.0), energía (4.7), frutas (3.5) y combustibles (3.1).
+- Erra 23% menos que el naive y la diferencia es significativa (Diebold-Mariano, p = 0.002). Le gana todos los años.
+- En la prueba final, que se miró una sola vez, sigue ganándole al naive (1.46 contra 1.79, p = 0.004).
+- Por rubro, lo más fácil es equipamiento del hogar, pan, librería y golosinas (1.4 puntos). Lo más difícil es verduras (6.3), energía (5.4), frutas (3.7) y combustibles (3.6).
 
 **Nivel general (6 series)**
 
 | | naive | combinado |
 |---|---|---|
-| 36 meses | 1.34 | **1.02** |
-| prueba final | **0.37** | 0.59 |
+| 36 meses | 1.49 | **1.12** |
+| prueba final | **0.38** | 0.60 |
 
-- En el total gana, pero la diferencia no es significativa (p = 0.16): casi toda la ventaja sale de 2023 y 2024.
+- En el total gana, pero la diferencia no es significativa (p = 0.15): casi toda la ventaja sale de 2023 y 2024.
 - Con la inflación quieta (2025 y 2026) pierde contra repetir el dato anterior. Se probaron arreglos, pero mirando la prueba final, así que no se aplicó ninguno. La web muestra los dos números.
 
 **Bandas**
@@ -56,7 +56,7 @@ Con datos hasta octubre de 2026 (el notebook 03 los recalcula). Error medio abso
 | banda del 80% | 80% | 80% | 78% |
 | banda del 90% | 90% | 90% | 91% |
 
-En 2026 la banda del 80% mide en promedio 4.6 pp en los rubros y 1.7 pp en el nivel general.
+En 2026 la banda del 80% mide en promedio 4.7 puntos en los rubros y 1.8 en el nivel general.
 
 ## Dónde falla
 

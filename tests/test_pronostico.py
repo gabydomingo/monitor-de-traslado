@@ -85,6 +85,12 @@ def test_combinado_es_el_promedio():
     assert p.combinar([1.0, 3.0], [3.0, 5.0]).tolist() == [2.0, 4.0]
 
 
+def test_el_error_se_mide_en_porcentaje_no_en_logaritmos():
+    # 25% contra 20% son 5 puntos de inflacion, aunque en logaritmos sean 4
+    d = pd.DataFrame({"y": [np.log1p(0.25)], "combinado": [np.log1p(0.20)]})
+    assert p.mae_pct(d, "combinado") == pytest.approx(5.0)
+
+
 def test_combinado_sin_regresion_queda_lightgbm():
     assert p.combinar([0.02, 0.04], [0.04, np.nan]).tolist() == pytest.approx([0.03, 0.04])
 
