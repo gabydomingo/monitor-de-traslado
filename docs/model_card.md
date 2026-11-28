@@ -65,6 +65,16 @@ En 2026 la banda del 80% mide en promedio 4.6 pp en los rubros y 1.7 pp en el ni
 - **Nivel general en meses tranquilos.** Ver arriba.
 - **Cambios de régimen.** El modelo aprende de 2017 en adelante. Una situación sin precedentes en esos años (por ejemplo, deflación sostenida) no está representada.
 
+## Cómo reacciona ante escenarios extremos
+
+Pruebas sobre el pronóstico de noviembre de 2026, cambiando a mano una variable por vez:
+
+- **Devaluación a principio de mes.** Con el dólar 5%, 30% y 100% arriba, el nivel general de GBA pasa de 2,2% a 2,6%, 6,5% y 11,6%. Sube en todos los rubros menos en energía, que es tarifa regulada y en la historia se movió al revés del dólar. Las bandas se ensanchan: la del 80% pasa de 2,4 a 7,7 puntos de ancho en la mediana de las series.
+- **Inflación muy alta el mes anterior** (25% mensual): pronostica 9,5% para GBA, porque en los datos los picos se desinflaron rápido. Si además el mayorista sube 50% y el dólar se duplica, da 26%.
+- **Deflación el mes anterior** (−2%): pronostica 1%. No hay deflación en los datos, el modelo tira hacia lo que vio.
+- **Sin datos del BCRA o sin mayorista:** sigue pronosticando, con poca diferencia. Ninguno de estos casos da valores vacíos.
+- **Sin el mes anterior en alguna serie:** la regresión no tiene con qué y esa serie queda con LightGBM solo, para que un vacío no trabe todo el mes.
+
 ## Datos de entrenamiento
 
 - IPC por región y rubro desde 2017, mayorista desde diciembre de 2015, dólar y REM del BCRA. Todo público.
@@ -73,7 +83,8 @@ En 2026 la banda del 80% mide en promedio 4.6 pp en los rubros y 1.7 pp en el ni
 
 ## Cómo se controla
 
-- **Tests** que verifican que ninguna variable use información del futuro, que las bandas cubran lo que prometen en datos simulados y que el registro no se reescriba.
+- **Tests** que verifican que ninguna variable use información del futuro (se cambia todo lo posterior al mes pronosticado y la predicción tiene que dar idéntica), que las bandas cubran lo que prometen en datos simulados y que el registro no se reescriba.
+- **Reproducible:** con el mismo código y los mismos datos, el backtest y el pronóstico dan idénticos en cualquier máquina y con cualquier cantidad de núcleos.
 - **Registro en vivo:** cada pronóstico queda guardado antes del dato y se compara cuando sale. Arrancó en noviembre de 2026; con los meses va a ser la medida más honesta del error.
 - **Corrida automática** con GitHub Actions; cada corrida deja un resumen con el error del backtest.
 

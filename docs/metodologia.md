@@ -18,7 +18,7 @@ Cuando sube el precio mayorista de algo, cuánto de esa suba llega al precio que
 
 **Regiones.** El INDEC mide el IPC en seis regiones, no por provincia: GBA (la ciudad y los 24 partidos del conurbano), Pampeana, Noreste, Noroeste, Cuyo y Patagonia. El mayorista es uno solo para todo el país, así que el traslado compara un mayorista nacional con una góndola regional.
 
-**Rubros.** 19 rubros del IPC que tienen un equivalente razonable en los índices mayoristas, más el nivel general. Cada uno tiene una calidad de correspondencia (alta, media o baja) en `dbt/seeds`. Carnes, lácteos, pan y cereales, frutas y verduras tienen además precio del productor.
+**Rubros.** 19 rubros del IPC que tienen un equivalente razonable en los índices mayoristas, más el nivel general. Cada uno tiene una calidad de correspondencia (alta, media o baja) en `dbt/seeds`. Carnes, lácteos, pan y cereales, frutas y verduras tienen además precio del productor. Del lado de la góndola cada rubro es un solo código del IPC; del lado mayorista, cuando un rubro junta varios códigos en la misma etapa (por ejemplo pan y cereales: molinería, panadería y fideos), se usa el promedio simple de sus variaciones, sin ponderar.
 
 **Energía.** "Electricidad, gas y combustibles" del hogar está como contraste: son tarifas reguladas, así que lo que suben no es traslado de mercado. Aparece en todos lados, marcado, pero no se usa para sacar conclusiones.
 
@@ -49,7 +49,7 @@ góndola relativa(t) = a + b0 mayorista relativo(t) + ... + b3 mayorista relativ
 **Decisiones y por qué.**
 
 - **Rezagos fijos (3 del mayorista, 2 de la góndola).** Elegirlos con BIC y estimar con los mismos datos daba intervalos que, en series simuladas con traslado conocido, cubrían 84% en vez de 95%, y 16% de falsos positivos con traslado cero.
-- **Errores robustos HC3.** Con rezagos fijos y HC3, la simulación da 95% de cobertura y 5% de falsos positivos. Hay un test que lo controla.
+- **Errores robustos HC3.** Con rezagos fijos y HC3, la simulación da 95% de cobertura y 5% de falsos positivos. Hay un test que lo controla. También aguanta los casos más difíciles de los datos reales: con una inercia de la góndola de 0,7 (la más alta estimada es 0,65) cubre 96%, y con 30 meses, como en las comparaciones por época, cubre 96% con 6% de falsos positivos.
 - **Corrección por comparaciones múltiples (Benjamini-Hochberg).** Son 132 estimaciones: sin corregir, algunas saldrían "significativas" por azar. En la web, las que no pasan van en gris.
 
 **Extras.**

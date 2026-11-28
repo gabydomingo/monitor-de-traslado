@@ -185,8 +185,11 @@ MODELOS = {"naive": naive, "media3": media3, "estacional": estacional, "arx": ar
 def combinar(lgbm_pred, arx_pred):
     # promedio simple, sin pesos ajustados. los arboles no pueden pronosticar mas alla de lo que
     # vieron (un salto del dolar nunca visto) y la regresion lineal si; al reves, los arboles
-    # captan lo no lineal. mitad y mitad para no sobreajustar el peso a la validacion
-    return (np.asarray(lgbm_pred) + np.asarray(arx_pred)) / 2
+    # captan lo no lineal. mitad y mitad para no sobreajustar el peso a la validacion.
+    # si la regresion no tiene dato (una serie sin el mes anterior) queda lightgbm solo: un
+    # vacio no puede trabar el pronostico de todo el mes
+    lg, ar = np.asarray(lgbm_pred, dtype=float), np.asarray(arx_pred, dtype=float)
+    return np.where(np.isnan(ar), lg, (lg + ar) / 2)
 
 
 EVALUADOS = [*MODELOS, "combinado"]

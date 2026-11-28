@@ -85,6 +85,10 @@ def test_combinado_es_el_promedio():
     assert p.combinar([1.0, 3.0], [3.0, 5.0]).tolist() == [2.0, 4.0]
 
 
+def test_combinado_sin_regresion_queda_lightgbm():
+    assert p.combinar([0.02, 0.04], [0.04, np.nan]).tolist() == pytest.approx([0.03, 0.04])
+
+
 def test_ajuste_conformal():
     puntajes = pd.Series(np.arange(1, 11, dtype=float))
     # con n=10 y alfa=0.2 el nivel es 0.8 * 11 / 10 = 0.88
@@ -233,6 +237,46 @@ def test_features_no_cambian_si_borro_el_futuro():
             return d[d.fecha == t].sort_values("par_id")[p.FEATURES[2:]].to_numpy(float)
 
         np.testing.assert_allclose(fila(completo), fila(trunco), equal_nan=True)
+
+
+def test_la_prediccion_no_cambia_si_cambia_el_futuro():
+    """Lo mismo pero de punta a punta: entreno, pronostico y armo la banda del mes T con los
+    datos reales y con todo lo posterior a T cambiado. Tiene que dar igual hasta el ultimo
+    decimal. Y si toco T-1, tiene que cambiar (si no, el test no prueba nada)."""
+    rng = np.random.default_rng(7)
+    may = pd.DataFrame({r: rng.normal(0.02, 0.01, 80) for r in ["carnes", "pan"]}, index=FECHAS)
+    general = pd.DataFrame({"GBA": rng.normal(0.02, 0.005, 80)}, index=FECHAS)
+    general["mayorista"] = may.mean(axis=1)
+    gondola = {"GBA": may.shift(1).fillna(0.02) * 0.8 + rng.normal(0, 0.002, (80, 2))}
+    bcra = pd.DataFrame(
+        {
+            "tc_promedio": np.exp(np.cumsum(rng.normal(0.02, 0.01, 81))),
+            "tc_inicio_mes": np.exp(np.cumsum(rng.normal(0.02, 0.01, 81))),
+            "rem_12m": rng.uniform(20, 100, 81),
+        },
+        index=pd.date_range(FECHAS[0], periods=81, freq="MS"),
+    )
+    t = FECHAS[60]
+
+    def predecir(g, m, gen, b):
+        panel = p.armar_panel(g, m, gen, b)
+        return p.un_mes(panel[panel["y"].notna()], t)
+
+    def ruido(df, desde):
+        df = df.copy()
+        df.loc[df.index >= desde] += rng.normal(0, 0.05, df.loc[df.index >= desde].shape)
+        return df
+
+    base = predecir(gondola, may, general, bcra)
+    b = bcra.copy()
+    b.loc[b.index > t] *= 3
+    b.loc[t, ["tc_promedio", "rem_12m"]] *= 2  # de T solo se sabe el inicio del mes
+    futuro = predecir({"GBA": ruido(gondola["GBA"], t)}, ruido(may, t), ruido(general, t), b)
+    cols = ["arx", "lgbm", "combinado", "lgbm_q10", "lgbm_q90", "escala"]
+    np.testing.assert_array_equal(base[cols].to_numpy(), futuro[cols].to_numpy())
+
+    antes = predecir({"GBA": ruido(gondola["GBA"], FECHAS[59])}, may, general, bcra)
+    assert not np.allclose(base["combinado"], antes["combinado"])
 
 
 def test_conformal_cubre_80_con_volatilidad_estable():
