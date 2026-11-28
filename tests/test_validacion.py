@@ -1,5 +1,6 @@
 import logging
 
+import pandas as pd
 import pytest
 
 from monitor.validacion import ErrorValidacion, validar
@@ -78,3 +79,13 @@ def test_valor_vacio_con_la_marca_pasa(df_ipc, conf_ipc):
     df_ipc["valor_null"] = df_ipc["valor_null"].astype(object)
     df_ipc.loc[0, ["valor", "valor_null"]] = [None, "///"]
     assert len(validar(df_ipc, conf_ipc)) == len(df_ipc)
+
+
+def test_periodo_futuro_frena(df_ipc, conf_ipc):
+    # si la api manda un mes que todavia no paso, el modelo creeria que ya salio el dato
+    hoy = pd.Timestamp("2026-11-28", tz="UTC")
+    df_ipc.loc[0, "periodo"] = 202612
+    with pytest.raises(ErrorValidacion, match="todavia no pasaron"):
+        validar(df_ipc, conf_ipc, hoy=hoy)
+    df_ipc.loc[0, "periodo"] = 202611
+    assert len(validar(df_ipc, conf_ipc, hoy=hoy)) == len(df_ipc)

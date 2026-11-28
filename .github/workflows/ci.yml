@@ -36,6 +36,10 @@ jobs:
         working-directory: dbt
         run: uv run dbt build
 
+      # que los notebooks sigan corriendo con el codigo y los datos de hoy (usan el warehouse)
+      - name: notebooks
+        run: uv run python scripts/correr_notebooks.py
+
   # la web: que compile con los json que hay en data/web y que los tipos esten al dia
   web:
     runs-on: ubuntu-latest

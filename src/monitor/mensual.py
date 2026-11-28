@@ -15,6 +15,7 @@ import sys
 from datetime import UTC, datetime
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 
 from monitor import analisis as a
@@ -94,6 +95,21 @@ def registrar(prox: pd.DataFrame, registro: Path = REGISTRO, ahora: datetime | N
     filas.to_csv(registro, mode="a", header=not registro.exists(), index=False)
 
 
+def revisar_pronostico(prox: pd.DataFrame, objetivo: pd.Timestamp) -> None:
+    """Lo que entra al registro no se puede corregir despues: si algo no cierra, mejor frenar."""
+    meses = set(pd.to_datetime(prox["fecha"], format="ISO8601"))
+    if meses != {objetivo}:
+        raise RuntimeError(f"el pronostico es de {sorted(meses)} y tendria que ser de {objetivo}")
+    numeros = prox[["pronostico", "inf", "sup", "inf_90", "sup_90"]].to_numpy(dtype=float)
+    if not np.isfinite(numeros).all():
+        raise RuntimeError("el pronostico tiene valores vacios o infinitos, no lo registro")
+    if (
+        not ((numeros[:, 3] <= numeros[:, 1]) & (numeros[:, 1] <= numeros[:, 0])).all()
+        or not ((numeros[:, 0] <= numeros[:, 2]) & (numeros[:, 2] <= numeros[:, 4])).all()
+    ):
+        raise RuntimeError("las bandas no contienen al pronostico, no lo registro")
+
+
 def resumen(texto: str) -> None:
     log.info(texto)
     ruta = os.getenv("GITHUB_STEP_SUMMARY")
@@ -117,9 +133,17 @@ def main(argv: list[str] | None = None) -> int:
         resumen(f"{objetivo:%m-%Y} ya esta pronosticado. No corro nada.")
         return 0
 
-    traslado.main()
+    # primero el pronostico, que tiene fecha: tiene que quedar registrado antes del dato. el
+    # traslado no apura, si falla se arregla y corre manana
     tabla, prox = pronostico.main()
+    revisar_pronostico(prox, objetivo)
     registrar(prox)  # no repite lo que ya estaba
+    try:
+        traslado.main()
+        fallo = False
+    except Exception:
+        log.exception("fallo el traslado; el pronostico ya quedo registrado")
+        fallo = True
     rubros = tabla.loc["rubros"]
     gba = prox[prox["region"] == "GBA"].set_index("par_id")["pronostico"].round(1)
     resumen(
@@ -128,8 +152,9 @@ def main(argv: list[str] | None = None) -> int:
         f"(naive {rubros.loc['naive', 'mae_pp']:.2f})\n\n"
         "| rubro (GBA) | % mensual |\n|---|---|\n"
         + "\n".join(f"| {r} | {v} |" for r, v in gba.items())
+        + ("\n\n**El traslado fallo**, ver el log." if fallo else "")
     )
-    return 0
+    return 1 if fallo else 0
 
 
 if __name__ == "__main__":

@@ -111,6 +111,27 @@ def test_calibrar_solo_usa_el_pasado():
     assert por_mes.iloc[-1] < 0  # cuando el intervalo sobra, lo achica
 
 
+def test_calibrar_deja_el_punto_dentro_de_las_bandas():
+    # si el intervalo sobraba, el ajuste lo achica y podia dejar afuera al pronostico. en lo
+    # que se publica eso se corrige; el backtest tiene que medir lo mismo
+    meses = pd.date_range("2024-01-01", periods=8, freq="MS")
+    pred = pd.DataFrame(
+        {
+            "fecha": np.repeat(meses, 2),
+            "par_id": "pan",
+            "y": 1.0,
+            "combinado": 0.2,
+            "lgbm_q10": 0.0,
+            "lgbm_q90": 2.0,
+        }
+    )
+    ultimo = p.calibrar(pred, ventana=4, minimo=3).query("fecha == fecha.max()")
+    assert (ultimo["lgbm_inf_90"] <= ultimo["lgbm_inf"]).all()
+    assert (ultimo["lgbm_inf"] <= ultimo["combinado"]).all()
+    assert (ultimo["combinado"] <= ultimo["lgbm_sup"]).all()
+    assert (ultimo["lgbm_sup"] <= ultimo["lgbm_sup_90"]).all()
+
+
 def test_calibra_cada_rubro_por_separado():
     meses = pd.date_range("2024-01-01", periods=8, freq="MS")
     pred = pd.DataFrame(

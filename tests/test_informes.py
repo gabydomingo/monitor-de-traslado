@@ -1,4 +1,5 @@
 import pandas as pd
+import pytest
 
 from monitor import informes
 from monitor.informes import leer_listado
@@ -57,3 +58,8 @@ def test_calendario_suma_solo_lo_nuevo_y_no_toca_los_hashes(tmp_path, monkeypatc
     assert df.loc[df["archivo"] == previo["archivo"].iloc[0], "sha256"].iloc[0] == "abc"
     # la segunda vez no hay nada nuevo
     assert informes.actualizar_calendario(ClienteFalso(HTML)) == 0
+
+
+def test_si_cambia_la_pagina_frena_en_vez_de_guardar_nada():
+    with pytest.raises(ValueError, match="ningun informe"):
+        leer_listado("<html><body><p>Sitio en mantenimiento</p></body></html>")

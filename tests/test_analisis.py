@@ -31,9 +31,21 @@ def test_correlacion_encuentra_el_rezago():
     assert tabla.loc["carnes", 2] > 0.9
 
 
+def test_correlacion_no_se_corre_con_meses_sin_dato():
+    # prendas y calzado no tienen dato en la cuarentena. el rezago tiene que seguir siendo
+    # de meses, no de filas
+    rng = np.random.default_rng(1)
+    industria = pd.Series(rng.normal(0, 1, 120), index=FECHAS)
+    gondola = industria.shift(1)
+    gondola.iloc[40:42] = np.nan
+    # sin esos meses en el indice, como queda despues de un dropna
+    tabla = correlacion_rezagos(gondola.dropna().to_frame("prendas"), industria.to_frame("prendas"))
+    assert tabla.loc["prendas", 1] == pytest.approx(1.0)
+
+
 def test_correlacion_solo_rubros_en_las_dos():
-    a = pd.DataFrame({"x": range(10), "y": range(10)}, dtype=float)
-    b = pd.DataFrame({"x": range(10)}, dtype=float)
+    a = pd.DataFrame({"x": range(10), "y": range(10)}, index=FECHAS[:10], dtype=float)
+    b = pd.DataFrame({"x": range(10)}, index=FECHAS[:10], dtype=float)
     assert list(correlacion_rezagos(a, b, 2).index) == ["x"]
 
 

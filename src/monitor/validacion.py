@@ -37,7 +37,9 @@ def esquema(conf: dict) -> pa.DataFrameSchema:
     return pa.DataFrameSchema(columnas, unique=clave, strict=False)
 
 
-def validar(df: pd.DataFrame, conf: dict, nombre: str = "") -> pd.DataFrame:
+def validar(
+    df: pd.DataFrame, conf: dict, nombre: str = "", hoy: pd.Timestamp | None = None
+) -> pd.DataFrame:
     if df.empty:
         raise ErrorValidacion(f"{nombre}: la API devolvio 0 filas")
 
@@ -56,6 +58,13 @@ def validar(df: pd.DataFrame, conf: dict, nombre: str = "") -> pd.DataFrame:
         df = esquema(conf).validate(df, lazy=True)
     except (SchemaError, SchemaErrors) as e:
         raise ErrorValidacion(f"{nombre}: no pasa el esquema\n{e}") from e
+
+    # un mes que todavia no termino (o que no empezo) no puede tener dato del indec, y el
+    # dolar no puede ser de manana. si aparece, la api mando cualquier cosa
+    hoy = hoy or pd.Timestamp.now(tz="UTC")
+    futuros = int((df["periodo"] > hoy.year * 100 + hoy.month).sum())
+    if futuros:
+        raise ErrorValidacion(f"{nombre}: {futuros} filas de periodos que todavia no pasaron")
 
     # el indec marca con "///" lo que no pudo relevar. un vacio sin marca es una respuesta
     # rota: si se guarda, pisa el dato bueno de la version anterior

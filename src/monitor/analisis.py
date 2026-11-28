@@ -68,8 +68,10 @@ def correlacion_rezagos(
     rubros = gondola.columns.intersection(industria.columns)
     filas = {}
     for r in rubros:
-        par = pd.concat([gondola[r], industria[r]], axis=1, keys=["g", "i"]).dropna()
-        filas[r] = {k: par["g"].corr(par["i"].shift(k)) for k in range(max_rezago + 1)}
+        # el rezago se arma sobre el calendario completo y recien despues se descartan los
+        # vacios: si se descartan antes, un mes sin dato (la cuarentena) corre todo un lugar
+        g, i = gondola[r].asfreq("MS"), industria[r].asfreq("MS")
+        filas[r] = {k: g.corr(i.shift(k)) for k in range(max_rezago + 1)}
     return pd.DataFrame(filas).T.rename_axis("par_id").rename_axis("rezago", axis=1)
 
 

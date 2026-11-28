@@ -288,7 +288,18 @@ def calibrar(pred: pd.DataFrame, ventana: int = 12, minimo: int = 6, niveles: di
             pred.loc[ahora, "ajuste" + sufijo] = aplicar_ajuste(pred[ahora], aj)
         pred["lgbm_inf" + sufijo] = pred["lgbm_q10"] - pred["ajuste" + sufijo]
         pred["lgbm_sup" + sufijo] = pred["lgbm_q90"] + pred["ajuste" + sufijo]
+    if "combinado" in pred and "_90" in niveles:
+        # igual que en el pronostico que se publica, asi el backtest mide lo mismo
+        cols = ["lgbm_inf", "lgbm_sup", "lgbm_inf_90", "lgbm_sup_90"]
+        pred[cols] = np.c_[ordenar_bandas(pred["combinado"], *(pred[c] for c in cols))]
     return pred
+
+
+def ordenar_bandas(punto, inf, sup, inf_90, sup_90):
+    """Son modelos separados: me aseguro de que el punto quede dentro de la banda del 80 y la
+    del 80 dentro de la del 90. Con el ajuste conformal negativo a veces se cruzan."""
+    inf, sup = np.minimum(inf, punto), np.maximum(sup, punto)
+    return inf, sup, np.minimum(inf_90, inf), np.maximum(sup_90, sup)
 
 
 def escala_mase(panel: pd.DataFrame, hasta) -> pd.Series:
@@ -367,12 +378,8 @@ def pronosticar_proximo(
         ensanche = aplicar_ajuste(test, ajuste)
         out["inf" + sufijo] = q10 - ensanche
         out["sup" + sufijo] = q90 + ensanche
-    # son modelos separados: me aseguro de que el pronostico quede dentro de la banda del 80
-    # y la del 80 dentro de la del 90
-    out["inf"] = np.minimum(out["inf"], out["pronostico"])
-    out["sup"] = np.maximum(out["sup"], out["pronostico"])
-    out["inf_90"] = np.minimum(out["inf_90"], out["inf"])
-    out["sup_90"] = np.maximum(out["sup_90"], out["sup"])
+    bandas = ["inf", "sup", "inf_90", "sup_90"]
+    out[bandas] = np.c_[ordenar_bandas(out["pronostico"], *(out[c] for c in bandas))]
     for c in ["pronostico", "inf", "sup", "inf_90", "sup_90"]:
         out[c] = 100 * np.expm1(out[c])  # en % mensual
     return out

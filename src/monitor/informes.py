@@ -62,6 +62,9 @@ def leer_listado(html: str) -> pd.DataFrame:
                 "archivo": link["href"].rsplit("/", 1)[1],
             }
         )
+    if not filas:
+        # si el indec cambia la pagina no hay que guardar un calendario vacio
+        raise ValueError("el listado del indec no tiene ningun informe del ipc o del mayorista")
     df = pd.DataFrame(filas).drop_duplicates("archivo")
     desde = df["tipo"].map(DESDE).pipe(pd.to_datetime)
     return df[df["publicado"] >= desde].sort_values(["tipo", "publicado"]).reset_index(drop=True)

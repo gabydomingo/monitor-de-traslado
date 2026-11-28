@@ -70,7 +70,7 @@ dbt lee los parquet de `data/raw` con DuckDB y arma tres capas:
 - **intermediate**: todos los índices en el mismo formato, con la variación mensual y la logarítmica.
 - **marts**: `fct_precios` (cada rubro en cada etapa: productor, industria y góndola por región), `fct_revisiones` (cada dato que el INDEC corrigió), `fct_bcra_mensual` (dólar y REM por mes), `fct_publicaciones` (cuándo salió cada dato), `dim_rubro`, `dim_region` y `dim_provincia`.
 
-Los tests chequean claves únicas, valores, relaciones entre tablas, que la variación que calculo dé igual que la del INDEC (con 0.1 de margen por redondeo), que no falten meses y que la ingesta esté al día. Hay tests unitarios con datos inventados para la lógica de revisiones y de normalización.
+Los tests chequean claves únicas, valores, relaciones entre tablas, que la variación que calculo dé igual que la del INDEC (con 0.1 de margen por redondeo), que no falten meses ni se corte ninguna serie, que el dólar y el REM tengan valores posibles, que no haya datos con fecha futura y que la ingesta esté al día. Hay tests unitarios con datos inventados para la lógica de revisiones y de normalización.
 
 ```
 cd dbt
@@ -89,7 +89,7 @@ En [`notebooks/01_eda.ipynb`](notebooks/01_eda.ipynb). Lo principal:
 - Si se comparan las variaciones tal cual, mayorista y góndola parecen moverse casi igual en todos los rubros. Es la inflación general moviendo todo junto. Restándola, combustibles, tabaco y carnes siguen mostrando un traslado claro y rápido; en equipamiento del hogar, prendas y calzado llega con 1 o 2 meses de rezago.
 - Solo verduras, frutas y prendas tienen estacionalidad fuerte.
 
-Las funciones están en `src/monitor/analisis.py`; el notebook solo las usa.
+Las funciones están en `src/monitor/analisis.py`; el notebook solo las usa. El CI corre los cuatro notebooks de punta a punta en cada push (`scripts/correr_notebooks.py`).
 
 ## Modelo de traslado
 

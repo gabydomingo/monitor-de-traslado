@@ -1,6 +1,7 @@
 from datetime import UTC, datetime
 
 import pandas as pd
+import pytest
 
 from monitor import mensual
 
@@ -111,3 +112,59 @@ def test_cambio_de_anio():
     assert faltan == []
     _, faltan = mensual.que_falta(e("2026-12-01", "2026-12-01", "2027-01-12"))
     assert faltan == ["el dolar hasta el 13 de 01-2027"]
+
+
+def fila_prox(**cambios):
+    base = {
+        "par_id": "carnes",
+        "region": "GBA",
+        "fecha": "2026-12-01",
+        "pronostico": 2.0,
+        "inf": 1.0,
+        "sup": 3.0,
+        "inf_90": 0.5,
+        "sup_90": 3.5,
+    }
+    return pd.DataFrame([base | cambios])
+
+
+def test_revisar_pronostico_acepta_lo_sano():
+    mensual.revisar_pronostico(fila_prox(), pd.Timestamp("2026-12-01"))
+
+
+@pytest.mark.parametrize(
+    "cambios, error",
+    [
+        ({"fecha": "2027-01-01"}, "tendria que ser"),
+        ({"pronostico": float("nan")}, "vacios o infinitos"),
+        ({"sup_90": float("inf")}, "vacios o infinitos"),
+        ({"inf": 2.5}, "no contienen"),
+        ({"sup_90": 2.9}, "no contienen"),
+    ],
+)
+def test_revisar_pronostico_frena_antes_de_registrar(cambios, error):
+    # lo que entra al registro no se corrige despues
+    with pytest.raises(RuntimeError, match=error):
+        mensual.revisar_pronostico(fila_prox(**cambios), pd.Timestamp("2026-12-01"))
+
+
+def test_si_falla_el_traslado_el_pronostico_igual_se_registra(monkeypatch):
+    registrados = []
+    tabla = pd.DataFrame(
+        {"mae_pp": [1.0, 2.0]},
+        index=pd.MultiIndex.from_tuples([("rubros", "combinado"), ("rubros", "naive")]),
+    )
+    prox = fila_prox(fecha="2026-12-01")
+    monkeypatch.setattr(mensual, "estado", lambda con: e("2026-11-01", "2026-11-01", "2026-12-13"))
+    monkeypatch.setattr(mensual.a, "conectar", lambda: None)
+    monkeypatch.setattr(mensual, "ya_pronosticado", lambda objetivo: False)
+    monkeypatch.setattr(mensual.pronostico, "main", lambda: (tabla, prox))
+    monkeypatch.setattr(mensual.pronostico, "version_modelo", lambda: "x")
+    monkeypatch.setattr(mensual, "registrar", registrados.append)
+
+    def traslado_roto():
+        raise ValueError("el var no convergio")
+
+    monkeypatch.setattr(mensual.traslado, "main", traslado_roto)
+    assert mensual.main([]) == 1
+    assert len(registrados) == 1
