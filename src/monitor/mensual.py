@@ -26,6 +26,9 @@ log = logging.getLogger("monitor.mensual")
 
 RESULTADOS = RAIZ / "data" / "resultados"
 REGISTRO = RESULTADOS / "registro_pronosticos.csv"
+# el pronostico quedo registrado pero el traslado fallo. distinto de 1 (cualquier error) para
+# que el workflow igual suba el registro y recien despues marque la corrida en rojo
+TRASLADO_FALLO = 3
 MANIFEST = RAIZ / "data" / "raw" / "manifest.csv"
 
 
@@ -154,7 +157,7 @@ def main(argv: list[str] | None = None) -> int:
         + "\n".join(f"| {r} | {v} |" for r, v in gba.items())
         + ("\n\n**El traslado fallo**, ver el log." if fallo else "")
     )
-    return 1 if fallo else 0
+    return TRASLADO_FALLO if fallo else 0
 
 
 if __name__ == "__main__":

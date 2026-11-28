@@ -168,7 +168,9 @@ La ingesta sigue guardando cada versión, así que si el INDEC corrige algo de a
 
 ## Corrida mensual
 
-`.github/workflows/modelo.yml` corre después de cada ingesta. Casi todos los días termina enseguida porque no hay nada nuevo. Cuando ya salieron el IPC y el mayorista del mes y hay dólar hasta el 13, actualiza el warehouse, corre el traslado y el pronóstico, y guarda el pronóstico en `data/resultados/registro_pronosticos.csv`. Después, todos los días, regenera los datos de la web (`data/web`); si cambiaron, los sube y Vercel vuelve a publicar la página.
+`.github/workflows/modelo.yml` corre después de cada ingesta. Casi todos los días termina enseguida porque no hay nada nuevo. Cuando ya salieron el IPC y el mayorista del mes y hay dólar hasta el 13, actualiza el warehouse, corre el pronóstico y lo guarda en `data/resultados/registro_pronosticos.csv`, y después el traslado. Si el traslado falla, el pronóstico se sube igual y la corrida queda en rojo. Después, todos los días, regenera los datos de la web (`data/web`); si cambiaron, los sube y Vercel vuelve a publicar la página.
+
+Los dos workflows suben sus cambios con `scripts/commitear.sh`: si alguien pusheó en el medio, rebasa y reintenta. El permiso para pushear solo existe en ese paso; las dependencias, dbt y los modelos corren sin poder escribir en el repo.
 
 Ese registro no se pisa: es lo que el modelo dijo en su momento, con la versión de los datos y del modelo que usó. Si se suma una serie nueva (como el nivel general), entran solo las filas que no estaban. Cuando el INDEC publica el dato se puede medir el error real, no el de un backtest con datos ya revisados.
 

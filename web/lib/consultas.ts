@@ -71,7 +71,7 @@ export function valoresDelMes(
   if (!series || i < 0) return undefined;
   const salida = new Map<string, number>();
   for (const s of series.rubros) {
-    const v = s.gondola[region]?.[i];
+    const v = s.gondola?.[region]?.[i];
     if (v !== null && v !== undefined) salida.set(s.rubro, v);
   }
   return salida;

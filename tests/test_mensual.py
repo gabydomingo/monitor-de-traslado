@@ -166,5 +166,5 @@ def test_si_falla_el_traslado_el_pronostico_igual_se_registra(monkeypatch):
         raise ValueError("el var no convergio")
 
     monkeypatch.setattr(mensual.traslado, "main", traslado_roto)
-    assert mensual.main([]) == 1
+    assert mensual.main([]) == mensual.TRASLADO_FALLO
     assert len(registrados) == 1

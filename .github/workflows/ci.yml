@@ -8,8 +8,14 @@ on:
 permissions:
   contents: read
 
+# si llega otro push a la misma rama, el ci viejo ya no sirve
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   tests:
+    name: python, dbt y notebooks
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -42,6 +48,7 @@ jobs:
 
   # la web: que compile con los json que hay en data/web y que los tipos esten al dia
   web:
+    name: web
     runs-on: ubuntu-latest
     timeout-minutes: 15
     defaults:

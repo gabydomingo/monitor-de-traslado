@@ -1,6 +1,7 @@
 import type { Resumen } from "@/lib/tipos";
 import { fechaLarga, mesLargo, nombreMes, num } from "@/lib/formato";
 import { Calendario } from "./Calendario";
+import { Seguro } from "./Seguro";
 
 const REPO = "https://github.com/gabydomingo/monitor-de-traslado";
 const NOTEBOOK = (n: string) => `${REPO}/blob/main/notebooks/${n}.ipynb`;
@@ -138,7 +139,9 @@ export function ElIndecNoCorrige({ resumen }: { resumen: Resumen }) {
               INDEC cambia un número, queda registrado.
             </p>
           </div>
-          <Calendario />
+          <Seguro>
+            <Calendario />
+          </Seguro>
         </article>
       </div>
     </section>

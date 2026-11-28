@@ -4,9 +4,12 @@ name: modelo
 # cuando ya salieron el ipc y el mayorista del mes y el dolar hasta el 13, pronostica.
 # despues arma los json de la web: si cambiaron, el push hace que vercel la vuelva a publicar
 on:
-  workflow_run:
+  # la ingesta solo corre por horario o a mano, en main y en este repo (lo chequea el if del
+  # job): nunca la dispara codigo de un fork, que es el riesgo de workflow_run
+  workflow_run:  # zizmor: ignore[dangerous-triggers]
     workflows: [ingesta]
     types: [completed]
+    branches: [main]
   workflow_dispatch:
     inputs:
       forzar:
@@ -14,8 +17,7 @@ on:
         type: boolean
         default: false
 
-permissions:
-  contents: write
+permissions: {}
 
 # mismo grupo que la ingesta para no pisarse los push
 concurrency:
@@ -24,14 +26,24 @@ concurrency:
 
 jobs:
   modelo:
-    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion != 'cancelled'
+    name: modelos y web
+    if: >-
+      github.event_name == 'workflow_dispatch' || (
+        github.event.workflow_run.conclusion != 'cancelled' &&
+        contains(fromJSON('["schedule", "workflow_dispatch"]'), github.event.workflow_run.event) &&
+        github.event.workflow_run.head_repository.full_name == github.repository
+      )
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    permissions:
+      contents: write  # para commitear el registro, los resultados y los json de la web
     steps:
-      # main y no el commit que disparo la ingesta: asi trae los datos que acaba de subir
+      # main y no el commit que disparo la ingesta: asi trae los datos que acaba de subir.
+      # sin credenciales guardadas: solo el paso del commit puede pushear
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           ref: main
+          persist-credentials: false
 
       # sin cache: en workflow_run setup-uv lo apaga por defecto (riesgo de cache envenenado)
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d  # v10.4.0
@@ -42,10 +54,20 @@ jobs:
         working-directory: dbt
         run: uv run dbt build
 
+      # si falla el traslado, mensual sale con 3: el pronostico ya quedo en el registro y hay
+      # que subirlo igual. la corrida se marca en rojo al final, despues del commit
       - name: modelos
+        id: modelos
         env:
           FORZAR: ${{ inputs.forzar && '--forzar' || '' }}
-        run: uv run python -m monitor.mensual $FORZAR
+        run: |
+          codigo=0
+          uv run python -m monitor.mensual $FORZAR || codigo=$?
+          if [ "$codigo" = 3 ]; then
+            echo "traslado=fallo" >> "$GITHUB_OUTPUT"
+          elif [ "$codigo" != 0 ]; then
+            exit "$codigo"
+          fi
 
       # todos los dias, no solo cuando hay pronostico: si salio el ipc la web tiene que
       # mostrar el dato nuevo y cuanto le erro al pronostico. si no cambio nada, el json
@@ -54,25 +76,19 @@ jobs:
         run: uv run python -m monitor.web
 
       - name: commitear resultados
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/commitear.sh "modelo: resultados y web $(date -u +%Y-%m-%d)" data/resultados data/web
+
+      - name: avisar si fallo el traslado
+        if: steps.modelos.outputs.traslado == 'fallo'
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/resultados data/web
-          if git diff --cached --quiet; then
-            echo "Sin resultados nuevos"
-            exit 0
-          fi
-          git commit -m "modelo: resultados y web $(date -u +%Y-%m-%d)"
-          # si alguien pusheo en el medio, reintento: sin esto se pierde lo que se bajo
-          for intento in 1 2 3; do
-            git pull --rebase && git push && exit 0
-            git rebase --abort 2>/dev/null || true
-            sleep $((intento * 15))
-          done
+          echo "::error::El traslado fallo. El pronostico quedo registrado y subido; ver el paso modelos."
           exit 1
 
       # al final y aparte: si la ingesta se trabo, la corrida queda en rojo y llega el mail,
       # pero la web ya se actualizo con lo que habia
       - name: datos al dia
+        if: success() || failure()
         working-directory: dbt
         run: uv run dbt source freshness

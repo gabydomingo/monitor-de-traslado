@@ -1,3 +1,5 @@
 # archivos donde solo se agregan filas: si el bot y yo agregamos a la vez, quedan las dos
 data/raw/manifest.csv merge=union
 data/resultados/registro_pronosticos.csv merge=union
+# los scripts de bash siempre con fin de linea de linux, aunque se editen en windows
+*.sh text eol=lf

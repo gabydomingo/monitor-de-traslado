@@ -11,6 +11,14 @@ type Archivos = { series: Series; backtest: Backtest; historial: Historial };
 export type Bajando<T> = T | undefined | null;
 
 const pedidos = new Map<string, Promise<unknown>>();
+
+// lo minimo para no romper la pagina si llega un json con otra forma: pasa con una pestana
+// abierta desde antes de un deploy que cambio el contrato
+const FORMA: Record<string, string[]> = {
+  series: ["meses", "rubros"],
+  backtest: ["meses", "series"],
+  historial: ["registro", "publicaciones"],
+};
 const ESPERAS_MS = [1000, 3000];
 
 async function pedir(nombre: string) {
@@ -19,7 +27,11 @@ async function pedir(nombre: string) {
     try {
       const r = await fetch(`/datos/${nombre}.json`);
       if (!r.ok) throw new Error(`${nombre}.json: ${r.status}`);
-      return await r.json();
+      const dato = await r.json();
+      if (!FORMA[nombre]?.every((k) => Array.isArray(dato?.[k]))) {
+        throw new Error(`${nombre}.json no tiene la forma esperada`);
+      }
+      return dato;
     } catch (e) {
       if (intento >= ESPERAS_MS.length) throw e;
       await new Promise((ok) => setTimeout(ok, ESPERAS_MS[intento]));

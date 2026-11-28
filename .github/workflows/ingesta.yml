@@ -12,8 +12,8 @@ on:
         options: [reciente, completo]
         default: reciente
 
-permissions:
-  contents: write
+# nada por defecto: cada job pide solo lo que usa
+permissions: {}
 
 concurrency:
   group: ingesta
@@ -21,10 +21,16 @@ concurrency:
 
 jobs:
   ingesta:
+    name: bajar y versionar
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    permissions:
+      contents: write  # para commitear las versiones nuevas
     steps:
+      # sin credenciales guardadas: solo el paso del commit puede pushear
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
 
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d  # v10.4.0
         with:
@@ -63,20 +69,6 @@ jobs:
       - name: commitear versiones nuevas
         if: success() || failure()
         env:
+          GH_TOKEN: ${{ github.token }}
           MODO: ${{ steps.modo.outputs.modo }}
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/raw data/informes/listado.csv
-          if git diff --cached --quiet; then
-            echo "Sin versiones nuevas, no hay nada que commitear"
-            exit 0
-          fi
-          git commit -m "datos: $MODO $(date -u +%Y-%m-%d)"
-          # si alguien pusheo en el medio, reintento: sin esto se pierde lo que se bajo
-          for intento in 1 2 3; do
-            git pull --rebase && git push && exit 0
-            git rebase --abort 2>/dev/null || true
-            sleep $((intento * 15))
-          done
-          exit 1
+        run: bash scripts/commitear.sh "datos: $MODO $(date -u +%Y-%m-%d)" data/raw data/informes/listado.csv
