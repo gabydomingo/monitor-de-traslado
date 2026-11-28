@@ -28,11 +28,10 @@ jobs:
   modelo:
     name: modelos y web
     if: >-
-      github.event_name == 'workflow_dispatch' || (
-        github.event.workflow_run.conclusion != 'cancelled' &&
-        contains(fromJSON('["schedule", "workflow_dispatch"]'), github.event.workflow_run.event) &&
-        github.event.workflow_run.head_repository.full_name == github.repository
-      )
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion != 'cancelled' &&
+      contains(fromJSON('["schedule", "workflow_dispatch"]'), github.event.workflow_run.event) &&
+      github.event.workflow_run.head_repository.full_name == github.repository)
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -78,7 +77,8 @@ jobs:
       - name: commitear resultados
         env:
           GH_TOKEN: ${{ github.token }}
-        run: bash scripts/commitear.sh "modelo: resultados y web $(date -u +%Y-%m-%d)" data/resultados data/web
+        run: |
+          bash scripts/commitear.sh "modelo: resultados y web $(date -u +%Y-%m-%d)" data/resultados data/web
 
       - name: avisar si fallo el traslado
         if: steps.modelos.outputs.traslado == 'fallo'

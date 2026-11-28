@@ -71,4 +71,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           MODO: ${{ steps.modo.outputs.modo }}
-        run: bash scripts/commitear.sh "datos: $MODO $(date -u +%Y-%m-%d)" data/raw data/informes/listado.csv
+        run: |
+          bash scripts/commitear.sh "datos: $MODO $(date -u +%Y-%m-%d)" data/raw data/informes/listado.csv
