@@ -1,5 +1,7 @@
 # Monitor de Traslado
 
+[![Efecto Góndola: cuánto de lo que sube en el mayorista llega al precio que pagás](https://efectogondola.vercel.app/og.png)](https://efectogondola.vercel.app/)
+
 Cuando sube el precio mayorista de algo, ¿cuánto de esa suba llega a la góndola y en cuántos meses? Este proyecto lo mide por rubro y por región con datos de la [API del INDEC](https://api.indec.gob.ar/), y pronostica el mes que viene sumando el dólar y las expectativas de inflación de la [API del BCRA](https://www.bcra.gob.ar/apis-banco-central/). De paso guarda cada versión de los datos, algo que la API no hace, para ver si el INDEC corrige lo que publica (hasta ahora no corrigió nada, ver [Revisiones](#revisiones)).
 
 En LinkedIn lo vengo contando como **Efecto Góndola**, y así se llama la página: [efectogondola.vercel.app](https://efectogondola.vercel.app/).

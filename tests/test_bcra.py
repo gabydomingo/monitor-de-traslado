@@ -90,7 +90,7 @@ def test_ingesta_completa_arma_el_periodo_y_guarda(tmp_path):
 def test_reciente_pide_solo_los_ultimos_meses(tmp_path):
     c, sesion = cliente({5: dias("2026-06-01", 40), 29: [("2026-06-30", 20.0)]})
     ingerir_bcra(c, "bcra", CONF, "reciente", 6, tmp_path, hoy=date(2026, 11, 26))
-    assert {ll["params"]["desde"] for ll in sesion.llamadas} == {"2026-05-26"}
+    assert {ll["params"]["desde"] for ll in sesion.llamadas} == {"2026-05-01"}
     assert {ll["params"]["hasta"] for ll in sesion.llamadas} == {"2026-11-26"}
 
 
@@ -107,3 +107,13 @@ def test_main_baja_el_bcra_sin_token_del_indec(monkeypatch, tmp_path):
         ClienteBcra, "serie", lambda self, i, d, h: [{"fecha": "2026-10-31", "valor": 1.0}]
     )
     assert main(["--dataset", "bcra", "--salida", str(tmp_path)]) == 0
+
+
+def test_sin_datos_nuevos_no_guarda_otra_version(tmp_path):
+    # el fin de semana el bcra no publica: la descarga del domingo tiene que ser igual a la del
+    # sabado. con la ventana corriendo un dia por dia, cambiaba y se guardaba una version nueva
+    datos = {5: dias("2026-05-01", 200), 29: dias("2026-05-31", 1)}
+    for hoy in [date(2026, 11, 28), date(2026, 11, 29)]:
+        c, _ = cliente(datos)
+        r = ingerir_bcra(c, "bcra", CONF, "reciente", 6, tmp_path, hoy=hoy)
+    assert not r.guardado

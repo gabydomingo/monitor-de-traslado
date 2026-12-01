@@ -67,7 +67,10 @@ def ingerir_bcra(
     if modo == "completo":
         desde = conf["desde"]
     else:
-        desde = (hoy - pd.DateOffset(months=meses_recientes)).strftime("%Y-%m-%d")
+        # desde el primer dia del mes: si la ventana corriera un dia cada dia, cada descarga
+        # seria distinta y se guardaria una version nueva aunque no haya ningun dato nuevo
+        inicio = (hoy - pd.DateOffset(months=meses_recientes)).replace(day=1)
+        desde = inicio.strftime("%Y-%m-%d")
     filas = []
     for id_variable, variable in conf["variables"].items():
         for d in cliente.serie(id_variable, desde, hoy.strftime("%Y-%m-%d")):
