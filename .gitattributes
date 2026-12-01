@@ -3,3 +3,5 @@ data/raw/manifest.csv merge=union
 data/resultados/registro_pronosticos.csv merge=union
 # los scripts de bash siempre con fin de linea de linux, aunque se editen en windows
 *.sh text eol=lf
+# los notebooks son el informe, no el codigo: que github muestre el repo como python
+notebooks/*.ipynb linguist-documentation
