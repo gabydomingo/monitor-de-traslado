@@ -1,5 +1,5 @@
 import type { Resumen } from "@/lib/tipos";
-import { fechaLarga, mesLargo, nombreMes, num } from "@/lib/formato";
+import { diaQueSale, fechaLarga, mesLargo, nombreMes, num } from "@/lib/formato";
 import { Calendario } from "./Calendario";
 import { Seguro } from "./Seguro";
 
@@ -21,7 +21,107 @@ export function Cabecera({ resumen }: { resumen: Resumen }) {
       <p className="text-sm text-tinta-2">
         Datos del INDEC hasta {mesLargo(resumen.meta.ultimoMes)}
       </p>
+      <nav aria-label="En esta página" className="mt-3 w-full">
+        <ul className="flex flex-wrap gap-x-5 gap-y-1 text-[0.9375rem]">
+          {INDICE.map(([ancla, texto]) => (
+            <li key={ancla}>
+              <a
+                href={`#${ancla}`}
+                className="text-tinta-2 no-underline transition-colors duration-150 ease-out hover:text-tinta hover:underline"
+              >
+                {texto}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </nav>
     </header>
+  );
+}
+
+// las secciones de la pagina, en el orden en que aparecen
+const INDICE: [string, string][] = [
+  ["region", "Tu región"],
+  ["rubro", "Rubro por rubro"],
+  ["pronostico", "Pronóstico"],
+  ["glosario", "Qué es cada cosa"],
+  ["como-se-actualiza", "Cómo se actualiza"],
+  ["revisiones", "El INDEC no corrige"],
+  ["metodologia", "Cómo funciona"],
+];
+
+// para el que llega sin saber de economia: lo minimo para leer la pagina
+const GLOSARIO: [string, string, string][] = [
+  [
+    "IPC",
+    "Índice de precios al consumidor",
+    "Cuánto subieron en el mes los precios que pagamos en comercios y servicios. Lo mide el INDEC y es lo que se conoce como la inflación del mes. Acá es la góndola.",
+  ],
+  [
+    "Precios mayoristas",
+    "Del sistema de precios mayoristas del INDEC (SIPM)",
+    "Lo que cobran productores y fábricas antes de que la mercadería llegue al comercio. Es un solo número para todo el país.",
+  ],
+  [
+    "Traslado",
+    "Del mayorista a la góndola",
+    "Qué parte de una suba del mayorista termina en el precio que pagás, y en cuántos meses. 100% es que llega toda. Se mide descontando la inflación general, para no confundirlo con que todo sube junto.",
+  ],
+  [
+    "Nivel general",
+    "El IPC de todo junto",
+    "El promedio de todos los rubros, cada uno pesando según cuánto se gasta en él. Es el número que sale en los diarios.",
+  ],
+  [
+    "Rubro",
+    "Un grupo de productos",
+    "Carnes, lácteos, prendas de vestir. Hay 19: los del IPC que tienen un equivalente en los precios mayoristas.",
+  ],
+  [
+    "Región",
+    "Seis zonas del país",
+    "El INDEC no mide el IPC por provincia sino por región: GBA (la Ciudad y los 24 partidos del conurbano), Pampeana, Noreste, Noroeste, Cuyo y Patagonia.",
+  ],
+  [
+    "Pronóstico y franjas",
+    "Lo que se espera antes de que salga",
+    "El modelo estima la inflación del mes con lo que se sabe ese día. La franja muestra dónde puede caer el dato: 8 de cada 10 veces queda adentro.",
+  ],
+  [
+    "Repetir el mes anterior",
+    "La vara para medir al modelo",
+    "La forma más simple de adivinar la inflación es decir que va a ser igual a la del mes pasado. Un modelo que no le gana a eso no sirve, por eso siempre se lo compara contra eso.",
+  ],
+  [
+    "Tarifas reguladas",
+    "Electricidad y gas",
+    "Las fija el Estado, no el mercado, así que lo que suben no es traslado. Aparecen marcadas como contraste y no cuentan para las conclusiones.",
+  ],
+];
+
+export function Glosario() {
+  return (
+    <section id="glosario" aria-labelledby="titulo-glosario" className="scroll-mt-4 border-t border-tinta">
+      <div className="mx-auto max-w-[1200px] px-4 py-10 md:px-8 md:py-14">
+        <h2 id="titulo-glosario" className="text-[2rem] leading-tight font-semibold">
+          Qué es cada cosa
+        </h2>
+        <p className="mt-2 max-w-[60ch] text-tinta-2">
+          Lo justo para leer la página sin saber de economía.
+        </p>
+        <dl className="mt-6 grid gap-x-12 border-t border-filete md:grid-cols-2 lg:grid-cols-3">
+          {GLOSARIO.map(([termino, aclaracion, que]) => (
+            <div key={termino} className="border-b border-filete py-4">
+              <dt>
+                <span className="font-serif text-[1.125rem] font-semibold">{termino}</span>
+                <span className="block text-sm text-tinta-2">{aclaracion}</span>
+              </dt>
+              <dd className="mt-2 max-w-[60ch]">{que}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+    </section>
   );
 }
 
@@ -79,7 +179,7 @@ export function ComoSeActualiza({ resumen }: { resumen: Resumen }) {
               valor={num(a.mesesRegistrados)}
               nota={a.primerRegistro ? `desde ${mesLargo(a.primerRegistro)}` : "todavía ninguno"}
             />
-            <Dato titulo="Próximo IPC" valor={`${meta.proximoIpc.diaDesde} al ${meta.proximoIpc.diaHasta} de ${nombreMes(meta.proximoIpc.publicacion)}`} nota={`el de ${nombreMes(meta.proximoIpc.mes)}`} />
+            <Dato titulo="Próximo IPC" valor={diaQueSale(meta.proximoIpc)} nota={`el de ${nombreMes(meta.proximoIpc.mes)}`} />
           </dl>
           <p className="mt-4 max-w-[60ch] text-[0.9375rem] text-tinta-2">
             Algunas partes todavía tienen pocos datos: el registro en vivo arrancó hace poco y suma un
@@ -108,7 +208,7 @@ function Dato({ titulo, valor, nota, ancho = false }: { titulo: string; valor: s
 export function ElIndecNoCorrige({ resumen }: { resumen: Resumen }) {
   const r = resumen.revisiones;
   return (
-    <section id="revisiones" aria-labelledby="titulo-revisiones" className="border-t border-tinta">
+    <section id="revisiones" aria-labelledby="titulo-revisiones" className="scroll-mt-4 border-t border-tinta">
       <div className="mx-auto max-w-[1200px] px-4 py-10 md:px-8 md:py-14">
         <article className="mx-auto max-w-[65ch]">
           <h2 id="titulo-revisiones" className="text-[2.25rem] leading-tight font-semibold md:text-[2.75rem]">
@@ -168,7 +268,7 @@ export function Metodologia({ resumen }: { resumen: Resumen }) {
     ],
   ];
   return (
-    <section id="metodologia" aria-labelledby="titulo-metodologia" className="border-t border-tinta">
+    <section id="metodologia" aria-labelledby="titulo-metodologia" className="scroll-mt-4 border-t border-tinta">
       <div className="mx-auto max-w-[1200px] px-4 py-10 md:px-8 md:py-14">
         <h2 id="titulo-metodologia" className="text-[2rem] leading-tight font-semibold">
           Cómo funciona

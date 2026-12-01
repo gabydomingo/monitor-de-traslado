@@ -62,6 +62,9 @@ export interface ProximoDato {
    * el mes en que sale
    */
   publicacion: string;
+  /**
+   * iguales cuando el indec ya anuncio el dia
+   */
   diaDesde: number;
   diaHasta: number;
 }
@@ -77,6 +80,9 @@ export interface ProximoDato1 {
    * el mes en que sale
    */
   publicacion: string;
+  /**
+   * iguales cuando el indec ya anuncio el dia
+   */
   diaDesde: number;
   diaHasta: number;
 }

@@ -5,6 +5,7 @@ import {
   Cabecera,
   ComoSeActualiza,
   ElIndecNoCorrige,
+  Glosario,
   Metodologia,
   Pie,
 } from "@/componentes/Secciones";
@@ -18,6 +19,7 @@ export default function Pagina() {
       <Cabecera resumen={resumen} />
       <main>
         <Monitor resumen={resumen} mapa={mapa} />
+        <Glosario />
         <ComoSeActualiza resumen={resumen} />
         <ElIndecNoCorrige resumen={resumen} />
         <Metodologia resumen={resumen} />

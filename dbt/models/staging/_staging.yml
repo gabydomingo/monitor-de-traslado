@@ -94,6 +94,16 @@ models:
       - name: publicado
         tests: [not_null]
 
+  - name: stg_informes__agenda
+    description: Fecha anunciada para cada mes del mayorista y del ipc.
+    tests:
+      - combinacion_unica:
+          arguments:
+            columnas: [dataset, fecha]
+    columns:
+      - name: publica
+        tests: [not_null]
+
   - name: stg_informes__primeros_datos
     description: Variacion mensual tal como salio en el informe, con el codigo de la api.
     tests:

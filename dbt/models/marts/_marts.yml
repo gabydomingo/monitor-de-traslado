@@ -89,6 +89,16 @@ models:
       - name: publicado
         tests: [not_null]
 
+  - name: fct_agenda
+    description: Cuando va a salir cada mes del ipc y del mayorista, segun el calendario del INDEC.
+    tests:
+      - combinacion_unica:
+          arguments:
+            columnas: [dataset, fecha]
+    columns:
+      - name: publica
+        tests: [not_null]
+
   - name: fct_publicaciones
     description: Fecha de publicacion de cada mes del ipc y del mayorista, segun los informes de prensa.
     tests:

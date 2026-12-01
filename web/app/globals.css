@@ -80,6 +80,13 @@
     font-variant-numeric: tabular-nums;
   }
 
+  /* el indice de arriba lleva a cada seccion */
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
+  }
+
   @media (prefers-reduced-motion: reduce) {
     *,
     *::before,

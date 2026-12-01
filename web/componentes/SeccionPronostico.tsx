@@ -5,7 +5,7 @@ import type { Registrado, Resumen } from "@/lib/tipos";
 import { useArchivo, useCerca, type Bajando } from "@/lib/cliente";
 import type { RegionId } from "@/lib/colores";
 import { NG, aciertoDe, type Indice } from "@/lib/consultas";
-import { fechaLarga, mesLargo, nombreMes, num, pct } from "@/lib/formato";
+import { cuandoSale, fechaLarga, mesLargo, nombreMes, num, pct } from "@/lib/formato";
 import { aciertos, type PuntoAcierto } from "@/lib/graficos";
 import { Grafico } from "./Grafico";
 import { NotaEnergia } from "./NotaEnergia";
@@ -393,7 +393,7 @@ function Registro({
               <span className="text-tinta-2">
                 {pendiente
                   ? mes === prox.mes
-                    ? `El dato sale entre el ${prox.diaDesde} y el ${prox.diaHasta} de ${nombreMes(prox.publicacion)}`
+                    ? `El dato sale ${cuandoSale(prox)}`
                     : "Esperando el dato"
                   : `Guardado el ${fechaLarga(delMes[0].generado)}`}
               </span>

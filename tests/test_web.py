@@ -59,6 +59,22 @@ def test_proximo_ipc_sale_del_calendario():
     )
     p = web.proximo_ipc(pub, pd.Timestamp("2026-10-01"))
     assert (p.mes, p.publicacion, p.dia_desde, p.dia_hasta) == ("2026-11", "2026-12", 11, 14)
+    # si el indec ya anuncio el dia, va ese y no el rango
+    agenda = pd.DataFrame(
+        {
+            "dataset": ["ipc", "mayorista"],
+            "fecha": pd.to_datetime(["2026-11-01", "2026-11-01"]),
+            "publica": pd.to_datetime(["2026-12-15", "2026-12-17"]),
+        }
+    )
+    p = web.proximo_ipc(pub, pd.Timestamp("2026-10-01"), agenda)
+    assert (p.dia_desde, p.dia_hasta) == (15, 15)
+    # el pronostico de diciembre sale con el mayorista de noviembre
+    p = web.proximo_pronostico(pub, pd.Timestamp("2026-10-01"), pd.Timestamp("2026-11-01"), agenda)
+    assert (p.mes, p.dia_desde, p.dia_hasta) == ("2026-12", 17, 17)
+    # un mes que no esta en la agenda vuelve al rango
+    p = web.proximo_ipc(pub, pd.Timestamp("2026-11-01"), agenda)
+    assert p.dia_desde != p.dia_hasta
 
 
 def bt_falso():

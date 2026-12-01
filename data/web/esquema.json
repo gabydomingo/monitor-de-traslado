@@ -555,6 +555,7 @@
      "type": "string"
     },
     "diaDesde": {
+     "description": "iguales cuando el indec ya anuncio el dia",
      "title": "Diadesde",
      "type": "integer"
     },

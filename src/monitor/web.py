@@ -54,7 +54,7 @@ class Fuente(Modelo):
 class ProximoDato(Modelo):
     mes: Mes = Field(description="el mes que se va a publicar")
     publicacion: Mes = Field(description="el mes en que sale")
-    dia_desde: int
+    dia_desde: int = Field(description="iguales cuando el indec ya anuncio el dia")
     dia_hasta: int
 
 
@@ -483,9 +483,20 @@ def dias_de_publicacion(pub: pd.DataFrame, dataset: str) -> tuple[int, int]:
     return int(dias.min()), int(dias.max())
 
 
-def proximo_ipc(pub: pd.DataFrame, ultimo: pd.Timestamp) -> ProximoDato:
+def dia_anunciado(agenda: pd.DataFrame | None, dataset: str, fecha: pd.Timestamp) -> int | None:
+    """El dia del calendario del indec para ese mes, si ya lo anuncio."""
+    if agenda is None or agenda.empty:
+        return None
+    fila = agenda[(agenda.dataset == dataset) & (pd.to_datetime(agenda.fecha) == fecha)]
+    return None if fila.empty else int(pd.to_datetime(fila.publica.iloc[0]).day)
+
+
+def proximo_ipc(
+    pub: pd.DataFrame, ultimo: pd.Timestamp, agenda: pd.DataFrame | None = None
+) -> ProximoDato:
     siguiente = ultimo + pd.DateOffset(months=1)
-    desde, hasta = dias_de_publicacion(pub, "ipc")
+    dia = dia_anunciado(agenda, "ipc", siguiente)
+    desde, hasta = (dia, dia) if dia else dias_de_publicacion(pub, "ipc")
     return ProximoDato(
         mes=mes(siguiente),
         publicacion=mes(siguiente + pd.DateOffset(months=1)),
@@ -495,11 +506,15 @@ def proximo_ipc(pub: pd.DataFrame, ultimo: pd.Timestamp) -> ProximoDato:
 
 
 def proximo_pronostico(
-    pub: pd.DataFrame, ultimo: pd.Timestamp, pronosticado: pd.Timestamp
+    pub: pd.DataFrame,
+    ultimo: pd.Timestamp,
+    pronosticado: pd.Timestamp,
+    agenda: pd.DataFrame | None = None,
 ) -> ProximoDato:
     """El proximo mes a pronosticar y cuando: el mismo mes, al salir el mayorista del anterior."""
     objetivo = max(pronosticado, ultimo) + pd.DateOffset(months=1)
-    desde, hasta = dias_de_publicacion(pub, "mayorista")
+    dia = dia_anunciado(agenda, "mayorista", objetivo - pd.DateOffset(months=1))
+    desde, hasta = (dia, dia) if dia else dias_de_publicacion(pub, "mayorista")
     return ProximoDato(
         mes=mes(objetivo), publicacion=mes(objetivo), dia_desde=desde, dia_hasta=hasta
     )
@@ -570,6 +585,7 @@ def armar(con) -> dict[str, Modelo]:
     gondola, mayorista = gondola_y_mayorista(con)
     rubros = armar_rubros(con)
     pub = con.execute("select * from fct_publicaciones").df()
+    agenda = con.execute("select * from fct_agenda").df()
     manifest = pd.read_csv(mensual.MANIFEST)
     prox = pd.read_csv(RESULTADOS / "pronostico_proximo.csv", parse_dates=["fecha"])
     bt = pd.read_csv(RESULTADOS / "pronostico_backtest.csv", parse_dates=["fecha"])
@@ -580,11 +596,11 @@ def armar(con) -> dict[str, Modelo]:
     meta = Meta(
         ultimo_mes=mes(ultimo),
         mes_pronosticado=mes(prox.fecha.max()),
-        proximo_ipc=proximo_ipc(pub, ultimo),
+        proximo_ipc=proximo_ipc(pub, ultimo, agenda),
         # cuando sale el ipc del mes pronosticado y todavia no el mayorista, el pronostico que
         # hay ya es viejo: la web lo muestra como resultado y no como lo que viene
         pronostico_vigente=bool(prox.fecha.max() > ultimo),
-        proximo_pronostico=proximo_pronostico(pub, ultimo, prox.fecha.max()),
+        proximo_pronostico=proximo_pronostico(pub, ultimo, prox.fecha.max(), agenda),
         # sin la hora de la corrida: si no, el json cambiaria todos los dias sin datos nuevos
         datos_nuevos=pd.to_datetime(manifest.fecha_utc).max().to_pydatetime(),
         version_modelo=pronostico.version_modelo(),

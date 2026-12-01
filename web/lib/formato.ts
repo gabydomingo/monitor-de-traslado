@@ -67,3 +67,28 @@ export function fechaLarga(iso: string): string {
 export function parte(v: number): string {
   return `${num(Math.round(v * 100))}%`;
 }
+
+type Proximo = { publicacion: string; diaDesde: number; diaHasta: number };
+const SEMANA = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
+
+function diaSemana(p: Proximo): string {
+  const d = new Date(Date.UTC(Number(p.publicacion.slice(0, 4)), Number(p.publicacion.slice(5, 7)) - 1, p.diaDesde));
+  return SEMANA[d.getUTCDay()];
+}
+
+/** cuando sale el proximo dato. si el indec ya anuncio el dia: "martes 15 de diciembre";
+ *  si no, el rango de los ultimos dos anios: "10 al 14 de diciembre" */
+export function diaQueSale(p: Proximo): string {
+  const mes = nombreMes(p.publicacion);
+  return p.diaDesde === p.diaHasta
+    ? `${diaSemana(p)} ${p.diaDesde} de ${mes}`
+    : `${p.diaDesde} al ${p.diaHasta} de ${mes}`;
+}
+
+/** lo mismo para el medio de una frase: "el martes 15 de diciembre" o "entre el 10 y el 14 de diciembre" */
+export function cuandoSale(p: Proximo): string {
+  const mes = nombreMes(p.publicacion);
+  return p.diaDesde === p.diaHasta
+    ? `el ${diaSemana(p)} ${p.diaDesde} de ${mes}`
+    : `entre el ${p.diaDesde} y el ${p.diaHasta} de ${mes}`;
+}

@@ -73,8 +73,9 @@ export function Monitor({ resumen, mapa }: { resumen: Resumen; mapa: Mapa }) {
       />
 
       <section
+        id="region"
         aria-labelledby="titulo-region"
-        className="mx-auto grid max-w-[1200px] gap-x-12 px-4 md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] md:px-8"
+        className="mx-auto grid scroll-mt-4 max-w-[1200px] gap-x-12 px-4 md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] md:px-8"
       >
         <div className="border-b border-filete py-6 md:sticky md:top-0 md:self-start md:border-b-0 md:py-8">
           <Seguro>

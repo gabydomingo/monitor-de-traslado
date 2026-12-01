@@ -11,7 +11,7 @@ import {
   valoresDelMes,
   type Indice,
 } from "@/lib/consultas";
-import { mesLargo, nombreMes, pct } from "@/lib/formato";
+import { cuandoSale, mesLargo, nombreMes, pct } from "@/lib/formato";
 import {
   abanico,
   barrasMes,
@@ -190,8 +190,7 @@ export function PanelRegion({
       {!vigente && (
         <Bloque titulo={`Qué se espera para ${nombreMes(sig.mes)}`}>
           <p className="max-w-[60ch]">
-            El pronóstico de {nombreMes(sig.mes)} sale entre el {sig.diaDesde} y
-            el {sig.diaHasta} de {nombreMes(sig.publicacion)}, cuando el INDEC
+            El pronóstico de {nombreMes(sig.mes)} sale {cuandoSale(sig)}, cuando el INDEC
             publica los precios mayoristas. Mientras tanto, así le fue al de{" "}
             {nombreMes(meta.mesPronosticado)}: dijo {pct(pron.valor)} y fue{" "}
             {pct(fue)}, {adentro ? "adentro" : "afuera"} de la franja de 8 de

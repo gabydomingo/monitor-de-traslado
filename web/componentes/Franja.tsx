@@ -3,7 +3,7 @@
 import type { Resumen } from "@/lib/tipos";
 import { REGIONES, COLOR_REGION, type RegionId } from "@/lib/colores";
 import { NG, type Indice } from "@/lib/consultas";
-import { nombreMes, pct } from "@/lib/formato";
+import { diaQueSale, nombreMes, pct } from "@/lib/formato";
 
 // la franja de arriba: ultimo dato, pronostico con su banda, cuando sale el proximo y la region
 export function Franja({
@@ -57,9 +57,7 @@ export function Franja({
             className="border-b border-filete md:border-r md:border-b-0"
           >
             <p className="font-serif text-[1.5rem] leading-tight font-medium md:text-[1.75rem]">
-              {meta.proximoPronostico.diaDesde} al{" "}
-              {meta.proximoPronostico.diaHasta} de{" "}
-              {nombreMes(meta.proximoPronostico.publicacion)}
+              {diaQueSale(meta.proximoPronostico)}
             </p>
             {pron && (
               <Nota>
@@ -76,7 +74,7 @@ export function Franja({
           className="border-r border-filete"
         >
           <p className="font-serif text-[1.5rem] leading-tight font-medium md:text-[1.75rem]">
-            {prox.diaDesde} al {prox.diaHasta} de {nombreMes(prox.publicacion)}
+            {diaQueSale(prox)}
           </p>
           <Nota>
             Sale el IPC de {nombreMes(prox.mes)} y esta página se actualiza
